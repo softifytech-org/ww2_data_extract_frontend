@@ -45,6 +45,11 @@
   pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; max-height:160px; overflow:auto; font-size:12px; }
   .note { color:var(--mut); font-size:12px; }
   .disabled-note { padding:14px; text-align:center; color:var(--mut); border:1px dashed var(--line); border-radius:8px; }
+  #gate { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; }
+  #gate[hidden] { display:none; }
+  .gatebox { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; width:min(420px,92vw); display:flex; flex-direction:column; gap:10px; }
+  .gatebox h2 { margin:0; color:var(--brand); }
+  .gatebox p { margin:0; color:var(--mut); }
 </style>
 </head>
 <body>
@@ -58,6 +63,7 @@
     Fronts are <select id="parity"><option value="odd">odd-numbered</option><option value="even">even-numbered</option></select>
   </label>
   <span class="grow"></span>
+  <span class="pill" id="who"></span><button id="switch" type="button" title="Open another person's workspace">Switch user</button>
   <button id="upload" type="button">⬆ Upload images</button><input type="file" id="files" accept="image/jpeg" multiple hidden>
   <button class="primary" id="dl" type="button">⬇ Download Excel</button>
 </header>
@@ -100,6 +106,15 @@
   </section>
 </main>
 
+<div id="gate" hidden>
+  <div class="gatebox">
+    <h2>Who is working?</h2>
+    <p>Type your name. You get your own images and your own Excel file, separate from everyone else's.</p>
+    <input type="text" id="gateName" placeholder="e.g. sravani" maxlength="40" autocomplete="off">
+    <button class="primary" id="gateGo" type="button">Open my workspace</button>
+    <div class="msg err" id="gateMsg"></div>
+  </div>
+</div>
 <datalist id="dl-given"></datalist><datalist id="dl-rank"></datalist><datalist id="dl-month"></datalist><datalist id="dl-branch"></datalist>
 
 <script>
@@ -120,8 +135,11 @@ let cols = [], doctypes = [], images = [], records = {}, cards = [], idx = 0, zo
 let parity = localStorage.getItem("parity") || "odd";
 
 const API = (window.API_BASE || "").replace(/\/$/, "");   // backend URL, set in config.js
+let WS = ""; try { WS = localStorage.getItem("ww2_ws") || ""; } catch {}
+// every request carries the person's workspace name (query string also works for <img> and downloads)
+const withWs = u => API + u + (u.includes("?") ? "&" : "?") + "ws=" + encodeURIComponent(WS);
 const j = async (url, opt) => {
-  const r = await fetch(API + url, opt);
+  const r = await fetch(withWs(url), opt);
   if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
   return r.json();
 };
@@ -200,11 +218,11 @@ function showCard(i) {
   idx = Math.max(0, Math.min(cards.length - 1, i));
   const c = cards[idx], rec = records[c.front.name], brec = c.back && records[c.back.name];
   $("frontName").textContent = c.front.name;
-  $("frontImg").src = API + "/api/image/" + c.front.name;
+  $("frontImg").src = withWs("/api/image/" + c.front.name);
   $("frontType").value = rec ? rec["DocType"] : (c.front.blank ? "Capture" : "Card");
   $("frontView").scrollTop = 0; $("frontImg").style.width = zoom + "%";
   if (c.back) {
-    $("backName").textContent = c.back.name; $("backImg").src = API + "/api/image/" + c.back.name; $("backImg").hidden = false;
+    $("backName").textContent = c.back.name; $("backImg").src = withWs("/api/image/" + c.back.name); $("backImg").hidden = false;
     $("backType").disabled = false;
     $("backType").value = brec ? brec["DocType"] : (c.back.blank ? "Capture" : "Page 2");
     $("backHint").textContent = c.back.blank ? "Looks blank - suggested DocType: Capture."
@@ -281,7 +299,7 @@ document.addEventListener("keydown", e => {
   if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); showCard(idx + 1); }
   if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); showCard(idx - 1); }
 });
-$("dl").onclick = () => { location.href = API + "/api/download"; };
+$("dl").onclick = () => { location.href = withWs("/api/download"); };
 $("upload").onclick = () => $("files").click();
 $("files").onchange = async e => {
   const fl = [...e.target.files]; if (!fl.length) return;
@@ -299,7 +317,20 @@ $("files").onchange = async e => {
   } catch (err) { say(err.message, "err"); }
   e.target.value = "";
 };
-init().catch(e => say("Could not reach the server (" + e.message + "). The free server sleeps when idle - wait about a minute and reload.", "err"));
+function begin() {
+  $("who").textContent = "\u{1F464} " + WS;
+  init().catch(e => say("Could not reach the server (" + e.message + "). The free server sleeps when idle - wait about a minute and reload.", "err"));
+}
+function showGate() { $("gate").hidden = false; $("gateName").focus(); }
+$("gateGo").onclick = () => {
+  const name = $("gateName").value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "").slice(0, 40);
+  if (name.length < 2) { $("gateMsg").textContent = "Enter your name (at least 2 letters or digits)."; return; }
+  WS = name; try { localStorage.setItem("ww2_ws", WS); } catch {}
+  $("gate").hidden = true; begin();
+};
+$("gateName").onkeydown = e => { if (e.key === "Enter") $("gateGo").click(); };
+$("switch").onclick = () => { try { localStorage.removeItem("ww2_ws"); } catch {} location.reload(); };
+if (WS) begin(); else showGate();
 </script>
 </body>
 </html>
