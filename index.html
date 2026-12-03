@@ -1,336 +1,461 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WW2 Data Entry</title>
-<script src="config.js"></script>
+<title>WW2 Index Cards - Batch Keying</title>
 <style>
-  :root { --bg:#f4f6f9; --card:#fff; --ink:#1c2430; --mut:#667085; --line:#d9dee7; --brand:#1f4e78; --ok:#1e8e3e;
-          --warn:#e8710a; --warnbg:#fff4e5; --err:#c5221f; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#14181f; --card:#1d232d; --ink:#e8ecf2; --mut:#9aa6b8; --line:#333c4a; --brand:#6aa6e0; --warnbg:#3a2a12; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 "Segoe UI", system-ui, sans-serif; }
-  header { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:10px 16px; background:var(--card);
-           border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
-  header h1 { font-size:16px; margin:0 8px 0 0; color:var(--brand); }
-  button, select, input { font:inherit; color:inherit; }
-  button { padding:6px 12px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; }
-  button:hover { border-color:var(--brand); }
-  button.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
-  button:disabled { opacity:.5; cursor:default; }
-  select, input[type=text] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); }
-  .grow { flex:1; }
-  .pill { padding:2px 10px; border-radius:99px; background:var(--bg); border:1px solid var(--line); color:var(--mut); }
-  main { display:grid; grid-template-columns:minmax(380px,1fr) minmax(420px,1fr); gap:14px; padding:14px 16px; }
-  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
-  .panel h2 { font-size:13px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut);
-              display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .viewer { overflow:auto; max-height:46vh; border:1px solid var(--line); border-radius:8px; background:#000; }
-  .viewer.small { max-height:24vh; }
-  .viewer img { display:block; width:100%; }
-  .imgname { font-size:12px; color:var(--mut); word-break:break-all; }
-  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 10px; padding:8px 10px 10px; }
-  legend { padding:0 6px; font-weight:600; color:var(--brand); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px 10px; }
-  label { display:flex; flex-direction:column; font-size:12px; color:var(--mut); gap:2px; }
-  label input, label select { width:100%; color:var(--ink); }
-  input.auto { border-color:var(--warn); background:var(--warnbg); }
-  details summary { cursor:pointer; font-weight:600; color:var(--brand); margin:4px 0 8px; }
-  .msg { min-height:20px; font-size:13px; }
-  .msg.ok { color:var(--ok); } .msg.err { color:var(--err); } .msg.warn { color:var(--warn); }
-  pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; max-height:160px; overflow:auto; font-size:12px; }
-  .note { color:var(--mut); font-size:12px; }
-  .disabled-note { padding:14px; text-align:center; color:var(--mut); border:1px dashed var(--line); border-radius:8px; }
-  #gate { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; }
-  #gate[hidden] { display:none; }
-  .gatebox { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; width:min(420px,92vw); display:flex; flex-direction:column; gap:10px; }
-  .gatebox h2 { margin:0; color:var(--brand); }
-  .gatebox p { margin:0; color:var(--mut); }
+  :root { --bg:#f3f5f9; --card:#fff; --ink:#1c2430; --mut:#6a7585; --line:#d9dfe8; --blue:#1f5fbf; --green:#1c8a4a; --amber:#c78100; --red:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#16315f; color:#fff; padding:10px 18px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header .sp { flex:1; }
+  header small { opacity:.8; }
+  .wrap { padding:12px 18px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  button:hover { background:#eef2f9; }
+  button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.primary:hover { background:#184d9c; }
+  button.danger { color:var(--red); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .banner { padding:10px 14px; border-radius:8px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+  .banner.info { background:#e7f0ff; border:1px solid #b8d0f5; }
+  .banner.warn { background:#fff4dc; border:1px solid #f0d58a; }
+  .banner.err { background:#fde8e5; border:1px solid #f1b5ad; }
+  .banner .sp { flex:1; }
+  #drop { border:2px dashed #9db3d6; border-radius:10px; padding:18px; text-align:center; background:#f8fbff; margin-bottom:10px; }
+  #drop.over { background:#e3efff; border-color:var(--blue); }
+  #drop .big { font-size:16px; font-weight:600; }
+  .bar { height:10px; background:#e6ebf3; border-radius:5px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--blue); transition:width .3s; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; margin:8px 0; }
+  .stats b { font-size:18px; }
+  .stats span { color:var(--mut); font-size:12px; display:block; }
+  .main { display:grid; grid-template-columns:340px 1fr; gap:12px; align-items:start; }
+  .list { max-height:calc(100vh - 250px); display:flex; flex-direction:column; }
+  .list .tools { padding:8px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:6px; }
+  .list .tools input, .list .tools select { width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  #rows { overflow:auto; flex:1; }
+  .row { display:flex; align-items:center; gap:6px; padding:5px 8px; border-bottom:1px solid #eef1f6; cursor:pointer; }
+  .row:hover { background:#f2f6fc; }
+  .row.sel { background:#dde9fb; }
+  .row .nm { flex:1; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .nm i { color:var(--mut); font-style:normal; }
+  .chip { font-size:11px; padding:1px 7px; border-radius:10px; background:#e8edf5; color:#44505f; white-space:nowrap; }
+  .chip.hi { background:#dff3e6; color:#17703c; } .chip.mid { background:#fff0cc; color:#8a5a00; } .chip.lo { background:#fbdcd7; color:#9b2a1c; }
+  .chip.q { background:#eceff4; color:#6a7585; } .chip.p { background:#e1ecff; color:#1f5fbf; } .chip.e { background:#fbdcd7; color:#9b2a1c; }
+  .viewer { display:grid; grid-template-columns:minmax(380px,1.1fr) minmax(420px,1fr); gap:12px; }
+  .imgbox { overflow:auto; max-height:calc(100vh - 230px); border-radius:8px; background:#222; position:relative; }
+  .imgbox img { display:block; width:100%; cursor:zoom-in; }
+  .imgbox.zoom img { width:240%; cursor:zoom-out; }
+  .imgtools { display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .form { max-height:calc(100vh - 230px); overflow:auto; padding:10px 12px; }
+  .form h3 { margin:12px 0 4px; font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
+  .f { display:grid; grid-template-columns:150px 1fr auto; gap:6px; align-items:center; margin:3px 0; }
+  .f label { font-size:12.5px; color:#3a4656; }
+  .f input { padding:5px 8px; border:2px solid var(--line); border-radius:6px; font:inherit; width:100%; }
+  .f input.hi { border-color:#9fd3b2; background:#f4fbf6; } .f input.mid { border-color:#f0cf7a; background:#fffaf0; }
+  .f input.lo { border-color:#e79a8f; background:#fff5f3; } .f input.ed { border-color:#9db3d6; background:#f1f6ff; }
+  .f .pc { font-size:11px; color:var(--mut); min-width:34px; text-align:right; }
+  .alt { grid-column:2 / 4; font-size:11.5px; color:var(--amber); margin-top:-2px; }
+  .alt a { cursor:pointer; text-decoration:underline; }
+  .meta { padding:8px 12px; border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .empty { padding:40px; text-align:center; color:var(--mut); }
+  .legend span { margin-right:10px; font-size:12px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:middle; }
+  kbd { background:#eef1f6; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; }
+  @media (max-width:1100px) { .main { grid-template-columns:1fr; } .viewer { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>WW2 Data Entry</h1>
-  <button id="prev">◀ Prev</button>
-  <select id="jump" title="Jump to a card"></select>
-  <button id="next">Next ▶</button>
-  <span class="pill" id="progress"></span>
-  <label style="flex-direction:row;align-items:center;gap:6px" title="Which numbered images are card FRONTS in this batch">
-    Fronts are <select id="parity"><option value="odd">odd-numbered</option><option value="even">even-numbered</option></select>
-  </label>
-  <span class="grow"></span>
-  <span class="pill" id="who"></span><button id="switch" type="button" title="Open another person's workspace">Switch user</button>
-  <button id="upload" type="button">⬆ Upload images</button><input type="file" id="files" accept="image/jpeg" multiple hidden>
-  <button class="primary" id="dl" type="button">⬇ Download Excel</button>
+  <h1>WW2 Poland Armed Forces Index Cards &mdash; Batch Keying</h1>
+  <span class="sp"></span>
+  <small id="health">connecting&hellip;</small>
 </header>
 
-<main>
-  <section class="panel">
-    <h2>Front <span class="imgname" id="frontName"></span>
-      <span class="grow"></span>
-      <button id="zoomOut" title="Zoom out">−</button><button id="zoomIn" title="Zoom in">+</button>
-    </h2>
-    <div class="viewer" id="frontView"><img id="frontImg" alt="Card front"></div>
-    <h2 style="margin-top:12px">Back <span class="imgname" id="backName"></span>
-      <span class="grow"></span>
-      <label style="flex-direction:row;align-items:center;gap:6px">DocType <select id="backType"></select></label>
-    </h2>
-    <div class="viewer small" id="backView"><img id="backImg" alt="Card back"></div>
-    <p class="note" id="backHint"></p>
-  </section>
+<div class="wrap">
+  <div id="banners"></div>
 
-  <section class="panel">
-    <h2>Record
-      <span class="grow"></span>
-      <label style="flex-direction:row;align-items:center;gap:6px">Front DocType <select id="frontType"></select></label>
-    </h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button id="ocrFront">✨ Auto-fill from front (OCR)</button>
-      <button id="ocrBack">✨ Auto-fill from back (Page 2)</button>
-      <span class="note" style="align-self:center">Orange = suggested by OCR, please check.</span>
+  <div id="drop">
+    <div class="big">Drop card images or a whole folder here</div>
+    <div style="margin:8px 0">
+      <button class="primary" id="pickFolder">Choose folder</button>
+      <button id="pickFiles">Choose images</button>
+      <input type="file" id="fFolder" webkitdirectory directory multiple hidden>
+      <input type="file" id="fFiles" accept="image/*" multiple hidden>
     </div>
-    <div class="msg" id="msg"></div>
-    <details id="ocrBox" style="margin-bottom:8px"><summary>OCR text</summary><pre id="ocrText"></pre></details>
-    <div id="form"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-      <button class="primary" id="saveNext">Save &amp; Next (Ctrl+Enter)</button>
-      <button id="save">Save</button>
-      <button id="clear">Clear fields</button>
-    </div>
-    <p class="note">Key values exactly as written on the card (months as numbers stay numbers, 2-digit years stay 2-digit).
-      Leave a field empty if it is not on the card. Data on a Page 2 back is typed here, into the front card's record.</p>
-  </section>
-</main>
+    <small style="color:var(--mut)">Up to 1,000 images per batch. Everything is read and filled automatically &mdash; you only review. Closed the tab? Re-open this page: your batch is still here.</small>
+    <div id="upProg" style="display:none;margin-top:10px"><div class="bar"><div id="upBar" style="width:0"></div></div><small id="upTxt"></small></div>
+  </div>
 
-<div id="gate" hidden>
-  <div class="gatebox">
-    <h2>Who is working?</h2>
-    <p>Type your name. You get your own images and your own Excel file, separate from everyone else's.</p>
-    <input type="text" id="gateName" placeholder="e.g. sravani" maxlength="40" autocomplete="off">
-    <button class="primary" id="gateGo" type="button">Open my workspace</button>
-    <div class="msg err" id="gateMsg"></div>
+  <div class="panel" style="padding:10px 14px;margin-bottom:12px" id="statsBox" hidden>
+    <div class="bar"><div id="mainBar" style="width:0"></div></div>
+    <div class="stats">
+      <div><b id="sTotal">0</b><span>images</span></div>
+      <div><b id="sDone">0</b><span>read</span></div>
+      <div><b id="sProc">0</b><span>in progress / queued</span></div>
+      <div><b id="sErr" style="color:var(--red)">0</b><span>failed</span></div>
+      <div><b id="sFlag" style="color:var(--amber)">0</b><span>need a look</span></div>
+      <div><b id="sRev">0</b><span>checked</span></div>
+      <div style="flex:1"></div>
+      <div style="align-self:center;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="btnRetry" hidden>Retry failed</button>
+        <label title="Page 2 data: keep on its own row (client's sample) or merge onto the card row" style="font-size:12px">Page 2 data
+          <select id="optP2"><option value="own_row">on its own row</option><option value="merge">merged into card row</option></select></label>
+        <label style="font-size:12px"><input type="checkbox" id="optChar"> CHAR COUNT column</label>
+        <button class="primary" id="btnDl">Download Excel</button>
+        <button class="danger" id="btnClear">Clear batch</button>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:#9fd3b2"></i>sure (&ge;95%)</span><span><i style="background:#f0cf7a"></i>check (75&ndash;95%)</span><span><i style="background:#e79a8f"></i>unsure (&lt;75%)</span><span><i style="background:#9db3d6"></i>edited by you</span></div>
+  </div>
+
+  <div class="main" id="mainBox" hidden>
+    <div class="panel list">
+      <div class="tools">
+        <input id="q" placeholder="Search name / surname&hellip;">
+        <select id="flt">
+          <option value="all">All images</option>
+          <option value="flag" selected>Needs a look</option>
+          <option value="card">Cards</option>
+          <option value="p2">Page 2</option>
+          <option value="cap">Capture (blank)</option>
+          <option value="err">Failed</option>
+          <option value="edited">Edited by me</option>
+          <option value="unrev">Not checked yet</option>
+        </select>
+        <small id="cnt" style="color:var(--mut)"></small>
+      </div>
+      <div id="rows"></div>
+    </div>
+
+    <div class="panel" id="detail">
+      <div class="empty">Select an image on the left.<br><small><kbd>&darr;</kbd>/<kbd>&uarr;</kbd> next / previous &nbsp; <kbd>Enter</kbd> mark checked &amp; next</small></div>
+    </div>
   </div>
 </div>
-<datalist id="dl-given"></datalist><datalist id="dl-rank"></datalist><datalist id="dl-month"></datalist><datalist id="dl-branch"></datalist>
 
+<script src="config.js"></script>
 <script>
-const $ = id => document.getElementById(id);
+"use strict";
+const params = new URLSearchParams(location.search);
+const API = (params.get("api") || window.API_BASE || "").replace(/\/$/, "");
+const $ = (id) => document.getElementById(id);
+
+// ---- workspace id: one unguessable id per browser, kept until the batch is cleared
+function wsId() {
+  let id = localStorage.getItem("ww2.ws");
+  if (!id) {
+    const a = new Uint8Array(18); crypto.getRandomValues(a);
+    id = Array.from(a, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 30);
+    localStorage.setItem("ww2.ws", id);
+  }
+  return id;
+}
+const WS = params.get("ws") || wsId();
+
+// ---- fetch with retry (429 / 5xx / network) so a slow or sleeping server never loses work
+async function api(path, opts = {}, tries = 6) {
+  let delay = 800;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(API + path, { ...opts, headers: { "X-Workspace": WS, ...(opts.headers || {}) } });
+      if (r.status === 429 || r.status >= 500) {
+        const ra = parseFloat(r.headers.get("Retry-After")) * 1000;
+        await sleep(ra || delay); delay = Math.min(delay * 2, 15000); continue;
+      }
+      return r;
+    } catch (e) { await sleep(delay); delay = Math.min(delay * 2, 15000); }
+  }
+  throw new Error("server not reachable");
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const jget = async (p) => { const r = await api(p); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
+
+// ---- state
+let CFG = null, ITEMS = [], BYNAME = {}, VERSION = -1, SEL = null, REC = null, POLL = null, UPLOADING = false;
+
 const GROUPS = [
-  ["Name", ["Given Name", "Surname", "Alias Given Name", "Alias Surname"]],
-  ["Language & service", ["Header Language", "Rank", "Service Number", "Identification Number", "Branch of Service", "Regiment"]],
+  ["Document", ["Header Language", "Rank", "Prefix", "Branch of Service", "Regiment"]],
+  ["Name", ["Given Name", "Surname", "Suffix", "Alias Given Name", "Alias Surname"]],
   ["Birth", ["Birth Day", "Birth Month", "Birth Year", "Birth Place"]],
-  ["Parents", ["Father Given Name", "Mother Given Name"]],
+  ["Numbers", ["Service Number", "Identification Number"]],
   ["Discharge", ["Discharge Day", "Discharge Month", "Discharge Year"]],
-  ["Death", ["Death Day", "Death Month", "Death Year", "Death Place"]],
+  ["Death / Burial", ["Death Day", "Death Month", "Death Year", "Death Place", "Burial Day", "Burial Month", "Burial Year", "Burial Place"]],
+  ["Imprisonment / Repatriation", ["Imprisonment Day", "Imprisonment Month", "Imprisonment Year", "Imprisonment Camp", "Repatriation Day", "Repatriation Month", "Repatriation Year", "Repatriation Place"]],
+  ["Father", ["Father Prefix", "Father Given Name", "Father Surname", "Father Suffix"]],
+  ["Mother", ["Mother Prefix", "Mother Given Name", "Mother Surname", "Mother Maiden Name", "Mother Suffix"]],
 ];
-const DATALIST = { "Given Name":"given", "Alias Given Name":"given", "Father Given Name":"given", "Mother Given Name":"given",
-  "Rank":"rank", "Branch of Service":"branch", "Birth Month":"month", "Discharge Month":"month", "Death Month":"month",
-  "Burial Month":"month", "Imprisonment Month":"month", "Repatriation Month":"month" };
 
-let cols = [], doctypes = [], images = [], records = {}, cards = [], idx = 0, zoom = 100, fieldCols = [];
-let parity = localStorage.getItem("parity") || "odd";
+function banner(kind, html, id) {
+  const el = document.createElement("div");
+  el.className = "banner " + kind; el.id = id || ""; el.innerHTML = html;
+  if (id) { const old = $(id); if (old) old.remove(); }
+  $("banners").prepend(el); return el;
+}
+const pct = (c) => (c == null ? "" : Math.round(c * 100) + "%");
+const tier = (c) => (c == null ? "" : c >= 0.95 ? "hi" : c >= (CFG ? CFG.review_conf : 0.75) ? "mid" : "lo");
+const short = (n) => n.replace(/^.*?-(\d+)$/, "…-$1");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 
-const API = (window.API_BASE || "").replace(/\/$/, "");   // backend URL, set in config.js
-let WS = ""; try { WS = localStorage.getItem("ww2_ws") || ""; } catch {}
-// every request carries the person's workspace name (query string also works for <img> and downloads)
-const withWs = u => API + u + (u.includes("?") ? "&" : "?") + "ws=" + encodeURIComponent(WS);
-const j = async (url, opt) => {
-  const r = await fetch(withWs(url), opt);
-  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
-  return r.json();
-};
-const say = (t, cls="") => { $("msg").textContent = t; $("msg").className = "msg " + cls; };
+// ---- init
+(async function init() {
+  try {
+    CFG = await jget("/api/config");
+    const h = await jget("/api/health");
+    $("health").textContent = h.ocr_configured ? "server ready" : "server: OCR key missing!";
+    if (!h.ocr_configured) banner("err", "The server has no Azure OCR key configured - images cannot be read.");
+  } catch (e) {
+    $("health").textContent = "server not reachable";
+    banner("err", "Cannot reach the server (" + (API || "same origin") + "). If it was idle it may take up to a minute to wake up - this page keeps retrying.", "conn");
+    setTimeout(init, 8000); return;
+  }
+  const old = $("conn"); if (old) old.remove();
+  await refresh(true);
+  const n = ITEMS.length;
+  if (n) {
+    const c = counts();
+    banner("info", `<b>Welcome back.</b> Your batch is still here: ${n} images, ${c.done} read` + (c.pending ? `, ${c.pending} still being processed` : "") + ".", "resume");
+    startPoll();
+  }
+})();
 
-function buildCards() {
-  cards = []; const used = new Set();
-  images.forEach((im, i) => {
-    if (used.has(im.name)) return;
-    const isFront = (im.seq % 2 === 1) === (parity === "odd");
-    if (isFront) {
-      const nx = images[i + 1];
-      const back = nx && nx.seq === im.seq + 1 ? nx : null;
-      if (back) used.add(back.name);
-      cards.push({ front: im, back });
-    } else cards.push({ front: im, back: null, orphan: true }); // a back whose front is not in this batch
-    used.add(im.name);
+function counts() {
+  const c = { done: 0, pending: 0, err: 0, flag: 0, rev: 0 };
+  for (const it of ITEMS) {
+    if (it.status === "done") { c.done++; if (it.flags && !it.reviewed && it.doctype !== "Capture") c.flag++; if (it.reviewed) c.rev++; }
+    else if (it.status === "error") c.err++;
+    else c.pending++;
+  }
+  return c;
+}
+
+async function refresh(force) {
+  const st = await jget("/api/status");
+  if (!force && st.version === VERSION) return st;
+  const b = await jget("/api/batch");
+  VERSION = b.version; ITEMS = b.items; BYNAME = {}; ITEMS.forEach((i) => (BYNAME[i.name] = i));
+  render();
+  return st;
+}
+
+function startPoll() {
+  if (POLL) return;
+  POLL = setInterval(async () => {
+    try {
+      const st = await refresh(false);
+      if (st.queued + st.processing === 0 && !UPLOADING) { clearInterval(POLL); POLL = null; await refresh(true); }
+    } catch (e) { /* keep polling */ }
+  }, 2500);
+}
+
+// ---- rendering
+function render() {
+  const has = ITEMS.length > 0;
+  $("statsBox").hidden = !has; $("mainBox").hidden = !has;
+  if (!has) return;
+  const c = counts();
+  $("sTotal").textContent = ITEMS.length; $("sDone").textContent = c.done;
+  $("sProc").textContent = c.pending; $("sErr").textContent = c.err;
+  $("sFlag").textContent = c.flag; $("sRev").textContent = c.rev;
+  $("mainBar").style.width = (100 * c.done / ITEMS.length) + "%";
+  $("btnRetry").hidden = !c.err;
+  renderList();
+}
+
+function filtered() {
+  const f = $("flt").value, q = $("q").value.trim().toLowerCase();
+  return ITEMS.filter((it) => {
+    if (q && !(it.name.toLowerCase().includes(q) || (it.surname || "").toLowerCase().includes(q) || (it.given || "").toLowerCase().includes(q))) return false;
+    switch (f) {
+      case "flag": return it.status === "done" && it.flags > 0 && !it.reviewed && it.doctype !== "Capture";
+      case "card": return it.doctype === "Card";
+      case "p2": return it.doctype === "Page 2";
+      case "cap": return it.doctype === "Capture";
+      case "err": return it.status === "error";
+      case "edited": return it.edited;
+      case "unrev": return it.status === "done" && !it.reviewed && it.doctype !== "Capture";
+      default: return true;
+    }
   });
 }
 
-function buildJump() {
-  $("jump").innerHTML = cards.map((c, i) => {
-    const done = records[c.front.name] ? "✓ " : "";
-    return `<option value="${i}">${done}${String(i + 1).padStart(2, "0")} · ${c.front.name.slice(-9)}${c.orphan ? " (orphan)" : ""}</option>`;
+function renderList() {
+  const list = filtered();
+  $("cnt").textContent = list.length + " shown";
+  const html = list.map((it) => {
+    let chip;
+    if (it.status === "done") {
+      chip = it.doctype === "Capture" ? `<span class="chip q">blank</span>` : `<span class="chip ${tier(it.conf)}">${pct(it.conf)}</span>`;
+    } else chip = it.status === "error" ? `<span class="chip e">failed</span>` : `<span class="chip ${it.status === "processing" ? "p" : "q"}">${it.status}</span>`;
+    const who = it.surname ? ` <i>${esc(it.surname)} ${esc(it.given)}</i>` : "";
+    const flag = it.flags && !it.reviewed ? `<span class="chip mid" title="fields to check">${it.flags}&#9873;</span>` : "";
+    const ok = it.reviewed ? `<span title="checked">&#10003;</span>` : "";
+    return `<div class="row ${SEL === it.name ? "sel" : ""}" data-n="${esc(it.name)}"><div class="nm">${esc(short(it.name))}${who}</div>${flag}${ok}<span class="chip">${esc(it.doctype || "")}</span>${chip}</div>`;
   }).join("");
-  $("jump").value = idx;
-  const saved = cards.filter(c => records[c.front.name]).length;
-  $("progress").textContent = `${saved} / ${cards.length} saved`;
+  const scroll = $("rows").scrollTop;
+  $("rows").innerHTML = html || `<div class="empty">Nothing here.</div>`;
+  $("rows").scrollTop = scroll;
 }
 
-function inputFor(col) {
-  const dl = DATALIST[col];
-  if (col === "Header Language")
-    return `<label>${col}<select data-col="${col}"><option value=""></option><option>en</option><option>pl</option></select></label>`;
-  return `<label>${col}<input type="text" data-col="${col}" autocomplete="off" spellcheck="false"${dl ? ` list="dl-${dl}"` : ""}></label>`;
+$("rows").addEventListener("click", (e) => { const r = e.target.closest(".row"); if (r) select(r.dataset.n); });
+$("q").addEventListener("input", renderList); $("flt").addEventListener("change", renderList);
+
+// ---- detail
+async function select(name) {
+  SEL = name; renderList();
+  const box = $("detail");
+  box.innerHTML = `<div class="empty">Loading&hellip;</div>`;
+  try { REC = await jget("/api/record/" + encodeURIComponent(name)); } catch (e) { box.innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`; return; }
+  drawDetail();
 }
 
-function buildForm() {
-  const placed = new Set(), common = [];
-  for (const [title, names] of GROUPS) {
-    const present = names.filter(n => fieldCols.includes(n));
-    present.forEach(n => placed.add(n));
-    common.push(`<fieldset><legend>${title}</legend><div class="grid">${present.map(inputFor).join("")}</div></fieldset>`);
+function drawDetail() {
+  const r = REC, box = $("detail");
+  const imgUrl = `${API}/api/image/${encodeURIComponent(r.name)}?ws=${WS}`;
+  let form = "";
+  if (r.status === "done" || r.status === "error") {
+    form = GROUPS.map(([title, fields]) => `<h3>${title}</h3>` + fields.map((f) => {
+      const x = r.fields[f]; const v = x ? x.v : ""; const c = x ? x.c : null;
+      const cls = x && x.e ? "ed" : v ? tier(c) : "";
+      const alt = x && x.a ? `<div class="alt">OCR also read <b>${esc(x.a)}</b> &mdash; <a data-use="${esc(f)}">use this</a></div>` : "";
+      return `<div class="f"><label>${f}</label><input data-f="${esc(f)}" class="${cls}" value="${esc(v)}" title="${x ? esc(x.n) : ""}"><span class="pc">${x && !x.e && v ? pct(c) : ""}</span></div>${alt}`;
+    }).join("")).join("");
   }
-  const more = fieldCols.filter(n => !placed.has(n));
-  $("form").innerHTML = common.join("") +
-    `<details id="more"><summary>More fields (${more.length}) - burial, imprisonment, repatriation, prefixes, suffixes, maiden name</summary>
-     <div class="grid">${more.map(inputFor).join("")}</div></details>
-     <div class="disabled-note" id="noData" hidden>No data is keyed for this DocType. Only Image Name + DocType go to the Excel.</div>`;
-  $("form").addEventListener("input", e => { if (e.target.classList) e.target.classList.remove("auto"); });
+  const note = r.status === "error" ? `<div class="banner err">${esc(r.error)} <button id="bRe">Try again</button></div>` : r.status !== "done" ? `<div class="banner info">${r.status}&hellip;</div>` : "";
+  box.innerHTML = `
+    <div class="meta">
+      <b>${esc(r.name)}</b>
+      <select id="dt">${CFG.doctypes.map((d) => `<option ${d === r.doctype ? "selected" : ""}>${d}</option>`).join("")}</select>
+      <span class="chip ${r.reviewed ? "hi" : ""}">${r.reviewed ? "checked &#10003;" : "not checked"}</span>
+      <span style="flex:1"></span>
+      <button id="bRe2" title="Run the reading again">Re-read</button>
+      <button class="primary" id="bOk">Checked &amp; next <kbd>Enter</kbd></button>
+    </div>
+    ${note}
+    <div class="viewer" style="padding:10px">
+      <div>
+        <div class="imgtools"><button id="bZ">Zoom</button><small style="color:var(--mut)">click the image to zoom</small></div>
+        <div class="imgbox" id="ib"><img id="im" src="${imgUrl}" alt="card"></div>
+      </div>
+      <div class="panel form" id="frm">${form}</div>
+    </div>`;
+  $("im").onclick = $("bZ").onclick = () => $("ib").classList.toggle("zoom");
+  $("dt").onchange = async (e) => { await save({ doctype: e.target.value }); };
+  $("bOk").onclick = () => markAndNext();
+  const re = $("bRe2"); re.onclick = async () => { await api("/api/reprocess/" + encodeURIComponent(r.name), { method: "POST" }); startPoll(); setTimeout(() => select(r.name), 2500); };
+  const re1 = $("bRe"); if (re1) re1.onclick = re.onclick;
+  $("frm").querySelectorAll("input[data-f]").forEach((inp) => {
+    inp.addEventListener("change", () => save({ fields: { [inp.dataset.f]: inp.value } }));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.ctrlKey ? markAndNext() : inp.blur(); } });
+  });
+  $("frm").querySelectorAll("a[data-use]").forEach((a) => a.addEventListener("click", () => {
+    const f = a.dataset.use; save({ fields: { [f]: REC.fields[f].a } });
+  }));
 }
 
-const inputs = () => [...$("form").querySelectorAll("[data-col]")];
-function setValues(vals, mark) {
-  inputs().forEach(el => { const v = vals[el.dataset.col]; el.value = v || ""; el.classList.toggle("auto", !!(mark && v)); });
-  const more = $("more"); if (more) more.open = [...more.querySelectorAll("[data-col]")].some(el => el.value);
-}
-function getValues() {
-  const out = {}; inputs().forEach(el => { if (el.value.trim()) out[el.dataset.col] = el.value.trim(); }); return out;
-}
-function applyDocType() {
-  const isCard = $("frontType").value === "Card";
-  $("form").querySelectorAll("fieldset,details").forEach(e => e.hidden = !isCard);
-  $("noData").hidden = isCard;
-  $("ocrFront").disabled = $("ocrBack").disabled = !isCard;
+async function save(body) {
+  const r = await api("/api/record/" + encodeURIComponent(SEL), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { banner("err", "Could not save: " + ((await r.json().catch(() => ({}))).detail || r.status), "saveerr"); return; }
+  REC = await r.json();
+  drawDetail(); await refresh(true);
 }
 
-function fillSelect(sel, items) { sel.innerHTML = items.map(x => `<option>${x}</option>`).join(""); }
-
-function showCard(i) {
-  if (!cards.length) {
-    $("frontImg").removeAttribute("src"); $("backImg").removeAttribute("src"); $("backImg").hidden = true;
-    $("frontName").textContent = ""; $("backName").textContent = ""; setValues({}, false); buildJump();
-    return say("No images yet - click \"Upload images\" and choose the card JPEG files.", "warn");
-  }
-  idx = Math.max(0, Math.min(cards.length - 1, i));
-  const c = cards[idx], rec = records[c.front.name], brec = c.back && records[c.back.name];
-  $("frontName").textContent = c.front.name;
-  $("frontImg").src = withWs("/api/image/" + c.front.name);
-  $("frontType").value = rec ? rec["DocType"] : (c.front.blank ? "Capture" : "Card");
-  $("frontView").scrollTop = 0; $("frontImg").style.width = zoom + "%";
-  if (c.back) {
-    $("backName").textContent = c.back.name; $("backImg").src = withWs("/api/image/" + c.back.name); $("backImg").hidden = false;
-    $("backType").disabled = false;
-    $("backType").value = brec ? brec["DocType"] : (c.back.blank ? "Capture" : "Page 2");
-    $("backHint").textContent = c.back.blank ? "Looks blank - suggested DocType: Capture."
-      : "This back has writing. If it has field data, label it Page 2 and type that data into the form on the right.";
-  } else {
-    $("backName").textContent = c.orphan ? "(this image's front is not in the batch)" : "(no back image)";
-    $("backImg").hidden = true; $("backImg").removeAttribute("src"); $("backType").disabled = true; $("backHint").textContent = "";
-  }
-  setValues(rec || {}, false); applyDocType();
-  $("ocrText").textContent = ""; $("ocrBox").open = false;
-  say(rec ? "Loaded saved record." : "");
-  buildJump();
+async function markAndNext() {
+  if (!SEL) return;
+  await save({ reviewed: true });
+  const list = filtered(); const i = list.findIndex((x) => x.name === SEL);
+  const next = list[i + 1] || list[i - 1];
+  if (next && next.name !== SEL) select(next.name);
 }
 
-async function runOcr(which) {
-  const c = cards[idx], im = which === "back" ? c.back : c.front;
-  if (!im) return say("There is no back image.", "warn");
-  say("Running OCR…", "warn");
-  try {
-    const r = await j("/api/ocr/" + im.name, { method: "POST" });
-    const cur = getValues(), add = {};
-    for (const [k, v] of Object.entries(r.fields)) if (!cur[k]) add[k] = v;   // never overwrite what is already typed
-    setValues({ ...cur, ...add }, false);
-    inputs().forEach(el => el.classList.toggle("auto", el.dataset.col in add));
-    $("ocrText").textContent = r.lines.join("\n"); $("ocrBox").open = true;
-    say(`OCR ${r.cached ? "(cached) " : ""}filled ${Object.keys(add).length} field(s). Check the orange ones.`, "ok");
-  } catch (e) { say(e.message, "err"); }
-}
-
-async function save(goNext) {
-  const c = cards[idx], ft = $("frontType").value;
-  const rows = [{ "Image Name": c.front.name, "DocType": ft, ...(ft === "Card" ? getValues() : {}) }];
-  if (c.back) rows.push({ "Image Name": c.back.name, "DocType": $("backType").value });
-  try {
-    await j("/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) });
-    for (const r of rows) records[r["Image Name"]] = Object.fromEntries(cols.map(k => [k, r[k] || ""]));
-    buildJump(); say("Saved to Excel ✓", "ok");
-    if (goNext) showCard(idx + 1);
-  } catch (e) { say(e.message, "err"); }
-}
-
-async function init() {
-  say("Connecting to the server... the free server can take up to a minute to wake up.", "warn");
-  const cfg = await j("/api/config");
-  cols = cfg.columns; doctypes = cfg.doctypes; fieldCols = cols.filter(c => c !== "Image Name" && c !== "DocType");
-  fillSelect($("frontType"), doctypes); fillSelect($("backType"), doctypes);
-  $("parity").value = parity;
-  if (!cfg.ocr_configured) { $("ocrFront").disabled = $("ocrBack").disabled = true; $("ocrFront").title = "Azure keys missing in .env"; }
-  buildForm();
-  [images, records] = await Promise.all([j("/api/images"), j("/api/records")]);
-  buildCards();
-  let start = cards.findIndex(c => !records[c.front.name]); if (start < 0) start = 0;
-  showCard(start);
-  j("/api/dicts").then(d => {   // helper lists - suggestions only
-    const f = (id, arr) => $(id).innerHTML = arr.map(v => `<option value="${v.replace(/"/g, "&quot;")}">`).join("");
-    f("dl-given", d.given); f("dl-rank", d.rank); f("dl-month", d.month); f("dl-branch", d.branch);
-  }).catch(() => {});
-}
-
-$("prev").onclick = () => showCard(idx - 1);
-$("next").onclick = () => showCard(idx + 1);
-$("jump").onchange = e => showCard(+e.target.value);
-$("parity").onchange = e => { parity = e.target.value; localStorage.setItem("parity", parity); buildCards(); showCard(0); };
-$("frontType").onchange = applyDocType;
-$("ocrFront").onclick = () => runOcr("front");
-$("ocrBack").onclick = () => runOcr("back");
-$("save").onclick = () => save(false);
-$("saveNext").onclick = () => save(true);
-$("clear").onclick = () => { setValues({}, false); say(""); };
-$("zoomIn").onclick = () => { zoom = Math.min(400, zoom + 25); $("frontImg").style.width = zoom + "%"; };
-$("zoomOut").onclick = () => { zoom = Math.max(100, zoom - 25); $("frontImg").style.width = zoom + "%"; };
-document.addEventListener("keydown", e => {
-  if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); save(true); }
-  if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); showCard(idx + 1); }
-  if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); showCard(idx - 1); }
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input,select,textarea")) return;
+  const list = filtered(); const i = list.findIndex((x) => x.name === SEL);
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); const n = list[Math.min(list.length - 1, i + 1)]; n && select(n.name); }
+  if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); const n = list[Math.max(0, i - 1)]; n && select(n.name); }
+  if (e.key === "Enter") { e.preventDefault(); markAndNext(); }
 });
-$("dl").onclick = () => { location.href = withWs("/api/download"); };
-$("upload").onclick = () => $("files").click();
-$("files").onchange = async e => {
-  const fl = [...e.target.files]; if (!fl.length) return;
-  let added = 0, skipped = 0;
-  try {
-    for (let k = 0; k < fl.length; k += 20) {            // small batches keep each request light
-      say(`Uploading ${Math.min(k + 20, fl.length)} / ${fl.length}...`, "warn");
-      const fd = new FormData(); fl.slice(k, k + 20).forEach(f => fd.append("files", f));
-      const r = await j("/api/upload", { method: "POST", body: fd });
-      added += r.added.length; skipped += r.skipped.length;
+
+// ---- upload (chunked, parallel, resumable: re-selecting the same folder skips what is already there)
+$("pickFolder").onclick = () => $("fFolder").click(); $("pickFiles").onclick = () => $("fFiles").click();
+$("fFolder").onchange = (e) => { upload([...e.target.files]); e.target.value = ""; };
+$("fFiles").onchange = (e) => { upload([...e.target.files]); e.target.value = ""; };
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", async (e) => upload(await collectDropped(e.dataTransfer)));
+
+async function collectDropped(dt) {
+  const out = [];
+  const walk = async (entry) => {
+    if (entry.isFile) out.push(await new Promise((res) => entry.file(res)));
+    else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      for (;;) { const batch = await new Promise((res) => rd.readEntries(res)); if (!batch.length) break; for (const b of batch) await walk(b); }
     }
-    [images, records] = await Promise.all([j("/api/images"), j("/api/records")]);
-    buildCards(); showCard(Math.max(0, cards.findIndex(c => !records[c.front.name])));
-    say(`Uploaded ${added} image(s)` + (skipped ? `, skipped ${skipped} (JPEG only, max 15 MB)` : "") + ".", skipped ? "warn" : "ok");
-  } catch (err) { say(err.message, "err"); }
-  e.target.value = "";
-};
-function begin() {
-  $("who").textContent = "\u{1F464} " + WS;
-  init().catch(e => say("Could not reach the server (" + e.message + "). The free server sleeps when idle - wait about a minute and reload.", "err"));
+  };
+  const items = [...(dt.items || [])].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (items.length) for (const it of items) await walk(it); else out.push(...dt.files);
+  return out;
 }
-function showGate() { $("gate").hidden = false; $("gateName").focus(); }
-$("gateGo").onclick = () => {
-  const name = $("gateName").value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "").slice(0, 40);
-  if (name.length < 2) { $("gateMsg").textContent = "Enter your name (at least 2 letters or digits)."; return; }
-  WS = name; try { localStorage.setItem("ww2_ws", WS); } catch {}
-  $("gate").hidden = true; begin();
+
+async function upload(files) {
+  files = files.filter((f) => /\.(jpe?g|png|tiff?)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!files.length) { banner("warn", "No image files found in that selection."); return; }
+  if (UPLOADING) return;
+  if (!CFG) { banner("err", "Server not ready yet - try again in a moment."); return; }
+  UPLOADING = true; $("upProg").style.display = "block";
+  const per = Math.min(25, CFG.max_files_per_request), groups = [];
+  for (let i = 0; i < files.length; i += per) groups.push(files.slice(i, i + per));
+  let doneFiles = 0, dup = 0; const rej = [];
+  startPoll();
+  let gi = 0;
+  const worker = async () => {
+    while (gi < groups.length) {
+      const g = groups[gi++];
+      const fd = new FormData(); g.forEach((f) => fd.append("files", f, f.name));
+      try {
+        const r = await api("/api/upload", { method: "POST", body: fd }, 8);
+        if (r.ok) { const j = await r.json(); dup += j.duplicates.length; rej.push(...j.rejected); }
+        else rej.push(...g.map((f) => ({ file: f.name, reason: "upload failed (" + r.status + ")" })));
+      } catch (e) { rej.push(...g.map((f) => ({ file: f.name, reason: "network error" }))); }
+      doneFiles += g.length;
+      $("upBar").style.width = (100 * doneFiles / files.length) + "%";
+      $("upTxt").textContent = `Uploaded ${doneFiles} of ${files.length}`;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  UPLOADING = false;
+  $("upTxt").textContent = `Uploaded ${files.length - rej.length - dup} new` + (dup ? `, ${dup} were already there` : "") + (rej.length ? `, ${rej.length} rejected` : "") + ". Reading in the background...";
+  if (rej.length) banner("warn", `<b>${rej.length} file(s) rejected:</b><br>` + rej.slice(0, 8).map((x) => `${esc(x.file)} - ${esc(x.reason)}`).join("<br>") + (rej.length > 8 ? "<br>..." : ""), "rej");
+  await refresh(true); startPoll();
+}
+
+// ---- export / clear / retry
+$("btnDl").onclick = async () => {
+  const c = counts();
+  if (c.pending && !confirm(`${c.pending} image(s) are still being read and will be empty in the file. Download anyway?`)) return;
+  if (c.flag && !confirm(`${c.flag} image(s) still have fields marked "need a look". Download anyway?`)) return;
+  const q = `?page2=${$("optP2").value}&char_count=${$("optChar").checked}`;
+  const r = await api("/api/download" + q);
+  if (!r.ok) { banner("err", "Download failed: " + r.status); return; }
+  const blob = await r.blob(); const a = document.createElement("a");
+  const cd = r.headers.get("Content-Disposition") || ""; const m = /filename="([^"]+)"/.exec(cd);
+  a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "Indexing_Format.xlsx"; a.click(); URL.revokeObjectURL(a.href);
+  banner("info", "Excel downloaded. When you have saved it, click <b>Clear batch</b> to start the next 1,000 images.", "dl");
 };
-$("gateName").onkeydown = e => { if (e.key === "Enter") $("gateGo").click(); };
-$("switch").onclick = () => { try { localStorage.removeItem("ww2_ws"); } catch {} location.reload(); };
-if (WS) begin(); else showGate();
+$("btnClear").onclick = async () => {
+  if (!confirm("Remove ALL images and results of this batch from the server?\nMake sure you have downloaded the Excel first.")) return;
+  await api("/api/batch", { method: "DELETE" });
+  ITEMS = []; BYNAME = {}; SEL = null; REC = null; VERSION = -1; $("detail").innerHTML = `<div class="empty">Select an image on the left.</div>`;
+  $("banners").innerHTML = ""; $("upProg").style.display = "none"; render();
+};
+$("btnRetry").onclick = async () => { await api("/api/retry-failed", { method: "POST" }); startPoll(); };
+window.addEventListener("beforeunload", (e) => { if (UPLOADING) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>
 </html>
