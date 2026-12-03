@@ -7,6 +7,7 @@
 <style>
   :root { --bg:#f3f5f9; --card:#fff; --ink:#1c2430; --mut:#6a7585; --line:#d9dfe8; --blue:#1f5fbf; --green:#1c8a4a; --amber:#c78100; --red:#c0392b; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif; color:var(--ink); background:var(--bg); }
   header { background:#16315f; color:#fff; padding:10px 18px; display:flex; align-items:center; gap:16px; }
   header h1 { font-size:17px; margin:0; font-weight:600; }
@@ -66,18 +67,45 @@
   .legend span { margin-right:10px; font-size:12px; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:middle; }
   kbd { background:#eef1f6; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; }
+  /* one-screen workbench: slim drop bar + one-line stats once a batch exists, review area fills the window */
+  #drop.compact { padding:6px 12px; margin-bottom:8px; display:flex; align-items:center; gap:12px; text-align:left; }
+  #drop.compact .big { font-size:13px; } #drop.compact small.hint { display:none; } #drop.compact > div { margin:0 !important; }
+  #drop.compact #upProg { flex:1; margin:0 !important; }
+  #statsBox.compact { padding:6px 12px !important; margin-bottom:8px !important; }
+  #statsBox.compact .stats { margin:2px 0; gap:14px; align-items:center; } #statsBox.compact .stats b { font-size:15px; }
+  #statsBox.compact .stats span { display:inline; margin-left:4px; } #statsBox.compact .bar { height:5px; margin-bottom:4px; }
+  .main { height:calc(100vh - var(--top, 300px) - 12px); } .main .list { max-height:none; height:100%; }
+  .main #detail { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+  .main #detail .viewer { flex:1; min-height:0; } .main .imgbox, .main .form { max-height:none; height:100%; }
+  .viewer > div:first-child { display:flex; flex-direction:column; min-height:0; } .viewer > div:first-child .imgbox { flex:1; }
+  .imgbox img { width:var(--z, 100%); max-width:none; cursor:grab; } .imgbox.zoom img { width:var(--z, 100%); }
+  .f { grid-template-columns:150px 1fr 70px; } .f .pc b { color:#17703c; } .f .pc i { font-style:normal; color:var(--amber); font-size:10px; display:block; }
+  .f.hidden { display:none; } .moreFields { margin:10px 0; font-size:12.5px; } .moreFields a { cursor:pointer; text-decoration:underline; color:var(--blue); }
+  .blank { padding:50px 20px; text-align:center; color:var(--mut); } .blank b { color:var(--ink); font-size:16px; }
+  .help { font-size:11.5px; color:var(--mut); } .eta { color:var(--mut); font-size:12px; }
   @media (max-width:1100px) { .main { grid-template-columns:1fr; } .viewer { grid-template-columns:1fr; } }
+.rel { color:var(--blue); font-size:11.5px; } .row.back { background:#fafcff; padding-left:22px; } .row.back.sel { background:#dde9fb; }
+  .chip.bk { background:#e6e0f7; color:#4b3a8f; } .tabs { display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap; }
+  .tabs button { padding:3px 10px; font-size:12px; } .tabs button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .relbox { margin:8px 12px 0; padding:7px 12px; border-radius:8px; font-size:12.5px; background:#eef2ff; border:1px solid #c9d3f5; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .relbox.warn { background:#fff4dc; border-color:#f0d58a; } .relbox a { color:var(--blue); cursor:pointer; text-decoration:underline; }
+  .relbox .vals { color:#333; } .relbox .vals b { font-weight:600; }
+.seq{color:#8a93a3;font-size:11px;min-width:28px;display:inline-block;text-align:right}  #login { position:fixed; inset:0; background:rgba(22,49,95,.92); display:none; align-items:center; justify-content:center; z-index:50; }
+  #login .box { background:#fff; border-radius:12px; padding:26px 28px; width:340px; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  #login input { width:100%; padding:9px 10px; margin:10px 0; border:2px solid var(--line); border-radius:8px; font:inherit; }
+  #login .err { color:var(--red); min-height:18px; font-size:12.5px; }
 </style>
 </head>
 <body>
 <header>
   <h1>WW2 Poland Armed Forces Index Cards &mdash; Batch Keying</h1>
   <span class="sp"></span>
-  <small id="health">connecting&hellip;</small>
+  <small id="health">connecting&hellip;</small><a id="signout" hidden style="color:#fff;opacity:.85;cursor:pointer;font-size:12px;text-decoration:underline">sign out</a>
 </header>
 
 <div class="wrap">
   <div id="banners"></div>
+  <div id="login"><form class="box" id="loginForm"><b style="font-size:16px">Sign in</b><div class="help" style="margin-top:4px">Enter the access code you were given.</div><input id="code" type="password" autocomplete="current-password" placeholder="Access code" autofocus><div class="err" id="loginErr"></div><button class="primary" style="width:100%">Open</button></form></div>
 
   <div id="drop">
     <div class="big">Drop card images or a whole folder here</div>
@@ -87,11 +115,11 @@
       <input type="file" id="fFolder" webkitdirectory directory multiple hidden>
       <input type="file" id="fFiles" accept="image/*" multiple hidden>
     </div>
-    <small style="color:var(--mut)">Up to 1,000 images per batch. Everything is read and filled automatically &mdash; you only review. Closed the tab? Re-open this page: your batch is still here.</small>
+    <small class="hint" style="color:var(--mut)">Up to 1,000 images per batch. Everything is read and filled automatically &mdash; you only review. Closed the tab? Re-open this page: your batch is still here.</small>
     <div id="upProg" style="display:none;margin-top:10px"><div class="bar"><div id="upBar" style="width:0"></div></div><small id="upTxt"></small></div>
   </div>
 
-  <div class="panel" style="padding:10px 14px;margin-bottom:12px" id="statsBox" hidden>
+  <div class="panel compact" style="padding:10px 14px;margin-bottom:12px" id="statsBox" hidden>
     <div class="bar"><div id="mainBar" style="width:0"></div></div>
     <div class="stats">
       <div><b id="sTotal">0</b><span>images</span></div>
@@ -100,9 +128,11 @@
       <div><b id="sErr" style="color:var(--red)">0</b><span>failed</span></div>
       <div><b id="sFlag" style="color:var(--amber)">0</b><span>need a look</span></div>
       <div><b id="sRev">0</b><span>checked</span></div>
+      <div class="eta" id="eta"></div>
       <div style="flex:1"></div>
       <div style="align-self:center;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button id="btnRetry" hidden>Retry failed</button>
+        <button id="btnBulk" hidden title="Every finished card with nothing flagged is marked checked">Check all sure cards</button>
         <label title="Page 2 data: keep on its own row (client's sample) or merge onto the card row" style="font-size:12px">Page 2 data
           <select id="optP2"><option value="own_row">on its own row</option><option value="merge">merged into card row</option></select></label>
         <label style="font-size:12px"><input type="checkbox" id="optChar"> CHAR COUNT column</label>
@@ -110,22 +140,25 @@
         <button class="danger" id="btnClear">Clear batch</button>
       </div>
     </div>
-    <div class="legend"><span><i style="background:#9fd3b2"></i>sure (&ge;95%)</span><span><i style="background:#f0cf7a"></i>check (75&ndash;95%)</span><span><i style="background:#e79a8f"></i>unsure (&lt;75%)</span><span><i style="background:#9db3d6"></i>edited by you</span></div>
+    <div class="legend" id="legend"><span><i style="background:#9fd3b2"></i>sure (&ge;95%)</span><span><i style="background:#f0cf7a"></i>check (75&ndash;95%)</span><span><i style="background:#e79a8f"></i>unsure (&lt;75%)</span><span><i style="background:#9db3d6"></i>edited by you</span></div>
   </div>
 
   <div class="main" id="mainBox" hidden>
     <div class="panel list">
       <div class="tools">
-        <input id="q" placeholder="Search name / surname&hellip;">
+        <input id="q" placeholder="Search name, surname or #number&hellip;">
         <select id="flt">
           <option value="all">All images</option>
           <option value="flag" selected>Needs a look</option>
-          <option value="card">Cards</option>
-          <option value="p2">Page 2</option>
-          <option value="cap">Capture (blank)</option>
+          <option value="card">Cards (front pages)</option>
+          <option value="p2">Back pages (Page 2)</option>
+          <option value="cap">Capture (blank back / blank page)</option>
+          <option value="link">Front/back problems</option>
           <option value="err">Failed</option>
           <option value="edited">Edited by me</option>
           <option value="unrev">Not checked yet</option>
+          <option value="type">Image type unsure</option>
+          <option value="ver">Handwriting being re-read</option>
         </select>
         <small id="cnt" style="color:var(--mut)"></small>
       </div>
@@ -156,19 +189,35 @@ function wsId() {
   return id;
 }
 const WS = params.get("ws") || wsId();
+// ---- access code -> signed session token (kept 12 h; the server decides if a code is needed at all)
+let TOKEN = (Number(localStorage.getItem("ww2.tok.exp") || 0) * 1000 > Date.now()) ? (localStorage.getItem("ww2.tok") || "") : "";
+const tokQ = () => (TOKEN ? "&token=" + encodeURIComponent(TOKEN) : "");
+function showLogin(msg) { $("login").style.display = "flex"; $("loginErr").textContent = msg || ""; setTimeout(() => $("code").focus(), 50); }
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const r = await fetch(API + "/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: $("code").value }) });
+    if (r.status === 429) { $("loginErr").textContent = "Too many tries - wait a minute."; return; }
+    if (!r.ok) { $("loginErr").textContent = "That code is not right."; return; }
+    const j = await r.json(); TOKEN = j.token; localStorage.setItem("ww2.tok", j.token); localStorage.setItem("ww2.tok.exp", String(j.expires));
+    $("code").value = ""; $("login").style.display = "none"; init();
+  } catch (err) { $("loginErr").textContent = "Cannot reach the server."; }
+});
+$("signout").onclick = () => { localStorage.removeItem("ww2.tok"); localStorage.removeItem("ww2.tok.exp"); location.reload(); };
 
 // ---- fetch with retry (429 / 5xx / network) so a slow or sleeping server never loses work
 async function api(path, opts = {}, tries = 6) {
   let delay = 800;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(API + path, { ...opts, headers: { "X-Workspace": WS, ...(opts.headers || {}) } });
+      const r = await fetch(API + path, { ...opts, headers: { "X-Workspace": WS, ...(TOKEN ? { Authorization: "Bearer " + TOKEN } : {}), ...(opts.headers || {}) } });
+      if (r.status === 401) { TOKEN = ""; localStorage.removeItem("ww2.tok"); showLogin("Please sign in again."); throw new Error("login required"); }
       if (r.status === 429 || r.status >= 500) {
         const ra = parseFloat(r.headers.get("Retry-After")) * 1000;
         await sleep(ra || delay); delay = Math.min(delay * 2, 15000); continue;
       }
       return r;
-    } catch (e) { await sleep(delay); delay = Math.min(delay * 2, 15000); }
+    } catch (e) { if (e.message === "login required") throw e; await sleep(delay); delay = Math.min(delay * 2, 15000); }
   }
   throw new Error("server not reachable");
 }
@@ -176,6 +225,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jget = async (p) => { const r = await api(p); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
 
 // ---- state
+let ZOOM = 100, SHOWALL = !!localStorage.getItem("ww2.all");
+const CORE = new Set(["Header Language", "Surname", "Given Name", "Service Number", "Birth Year", "Father Given Name", "Mother Given Name"]);
+function setZoom(z) {
+  ZOOM = Math.max(60, Math.min(400, z)); document.documentElement.style.setProperty("--z", ZOOM + "%");
+  const l = $("zl"); if (l) l.textContent = ZOOM + "%";
+}
 let CFG = null, ITEMS = [], BYNAME = {}, VERSION = -1, SEL = null, REC = null, POLL = null, UPLOADING = false;
 
 const GROUPS = [
@@ -202,11 +257,14 @@ const short = (n) => n.replace(/^.*?-(\d+)$/, "…-$1");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 
 // ---- init
-(async function init() {
+async function init() {
   try {
+    const pub = await (await fetch(API + "/api/health")).json();
+    $("signout").hidden = !pub.auth_required;
+    if (pub.auth_required && !TOKEN) { $("health").textContent = "sign in"; showLogin(); return; }
     CFG = await jget("/api/config");
     const h = await jget("/api/health");
-    $("health").textContent = h.ocr_configured ? "server ready" : "server: OCR key missing!";
+    $("health").textContent = h.ocr_configured ? "server ready" + (h.vision && h.vision.enabled ? " - handwriting double-check on" : "") : "server: OCR key missing!";
     if (!h.ocr_configured) banner("err", "The server has no Azure OCR key configured - images cannot be read.");
   } catch (e) {
     $("health").textContent = "server not reachable";
@@ -221,11 +279,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<
     banner("info", `<b>Welcome back.</b> Your batch is still here: ${n} images, ${c.done} read` + (c.pending ? `, ${c.pending} still being processed` : "") + ".", "resume");
     startPoll();
   }
-})();
+}
+init();
 
 function counts() {
-  const c = { done: 0, pending: 0, err: 0, flag: 0, rev: 0 };
+  const c = { done: 0, pending: 0, err: 0, flag: 0, rev: 0, verifying: 0 };
   for (const it of ITEMS) {
+    if (it.vision === "queued" || it.vision === "running") c.verifying++;
     if (it.status === "done") { c.done++; if (it.flags && !it.reviewed && it.doctype !== "Capture") c.flag++; if (it.reviewed) c.rev++; }
     else if (it.status === "error") c.err++;
     else c.pending++;
@@ -247,7 +307,7 @@ function startPoll() {
   POLL = setInterval(async () => {
     try {
       const st = await refresh(false);
-      if (st.queued + st.processing === 0 && !UPLOADING) { clearInterval(POLL); POLL = null; await refresh(true); }
+      if (st.queued + st.processing + (st.verifying || 0) === 0 && !UPLOADING) { clearInterval(POLL); POLL = null; await refresh(true); }
     } catch (e) { /* keep polling */ }
   }, 2500);
 }
@@ -263,20 +323,48 @@ function render() {
   $("sFlag").textContent = c.flag; $("sRev").textContent = c.rev;
   $("mainBar").style.width = (100 * c.done / ITEMS.length) + "%";
   $("btnRetry").hidden = !c.err;
+  const sure = ITEMS.filter((it) => it.status === "done" && !it.reviewed && !it.flags && it.doctype !== "Capture").length;
+  $("btnBulk").hidden = !sure; $("btnBulk").textContent = `Check all sure cards (${sure})`;
+  $("drop").classList.add("compact"); $("statsBox").classList.add("compact");
+  trackEta(c);
+  layout();
   renderList();
+}
+
+function layout() {
+  const m = $("mainBox"); if (m.hidden) return;
+  document.documentElement.style.setProperty("--top", (m.getBoundingClientRect().top + window.scrollY) + "px");
+}
+window.addEventListener("resize", layout);
+
+// rough time left, from how fast images finished during the last minute
+const SAMPLES = [];
+function trackEta(c) {
+  const now = Date.now(); SAMPLES.push([now, c.done]);
+  while (SAMPLES.length > 2 && now - SAMPLES[0][0] > 60000) SAMPLES.shift();
+  const el = $("eta"); const left = c.pending;
+  if (!left) { el.textContent = c.verifying ? c.verifying + " handwritten card(s) being re-read" : ""; return; }
+  const [t0, d0] = SAMPLES[0]; const rate = (c.done - d0) / Math.max(1, (now - t0) / 1000);
+  el.textContent = rate > 0.05 ? `about ${Math.max(1, Math.round(left / rate / 60))} min left` : "reading...";
 }
 
 function filtered() {
   const f = $("flt").value, q = $("q").value.trim().toLowerCase();
   return ITEMS.filter((it) => {
-    if (q && !(it.name.toLowerCase().includes(q) || (it.surname || "").toLowerCase().includes(q) || (it.given || "").toLowerCase().includes(q))) return false;
+    if (q) {
+      const hit = q[0] === "#" ? String(it.seq) === q.slice(1) : (it.name.toLowerCase().includes(q) || (it.surname || "").toLowerCase().includes(q) || (it.given || "").toLowerCase().includes(q));
+      if (!hit) return false;
+    }
     switch (f) {
       case "flag": return it.status === "done" && it.flags > 0 && !it.reviewed && it.doctype !== "Capture";
+      case "link": return !!it.link_note || it.orphan || (it.doctype === "Page 2" && it.doctype_conf < CFG.review_conf);
       case "card": return it.doctype === "Card";
       case "p2": return it.doctype === "Page 2";
       case "cap": return it.doctype === "Capture";
       case "err": return it.status === "error";
       case "edited": return it.edited;
+      case "type": return it.status === "done" && it.doctype_conf < CFG.review_conf && !it.edited;
+      case "ver": return it.vision === "queued" || it.vision === "running";
       case "unrev": return it.status === "done" && !it.reviewed && it.doctype !== "Capture";
       default: return true;
     }
@@ -291,10 +379,15 @@ function renderList() {
     if (it.status === "done") {
       chip = it.doctype === "Capture" ? `<span class="chip q">blank</span>` : `<span class="chip ${tier(it.conf)}">${pct(it.conf)}</span>`;
     } else chip = it.status === "error" ? `<span class="chip e">failed</span>` : `<span class="chip ${it.status === "processing" ? "p" : "q"}">${it.status}</span>`;
-    const who = it.surname ? ` <i>${esc(it.surname)} ${esc(it.given)}</i>` : "";
+    let who = it.surname ? ` <i>${esc(it.surname)} ${esc(it.given)}</i>` : "";
+    if (it.role === "back") who = ` <span class="rel">&#8627; back of #${it.front_seq} ${esc(it.front_label)}</span>`;
+    else if (it.role === "blank-back") who = ` <span class="rel">&#8627; blank back of #${it.front_seq}</span>`;
+    else if (it.orphan) who = ` <span class="rel" style="color:var(--amber)">&#9888; no card in front of it</span>`;
+    const bk = it.back_seqs && it.back_seqs.length ? `<span class="chip bk" title="this card continues on the next page">+ back #${it.back_seqs.join(", #")}</span>` : "";
+    const lk = it.link_note ? `<span class="chip mid" title="${esc(it.link_note)}">back?</span>` : "";
     const flag = it.flags && !it.reviewed ? `<span class="chip mid" title="fields to check">${it.flags}&#9873;</span>` : "";
     const ok = it.reviewed ? `<span title="checked">&#10003;</span>` : "";
-    return `<div class="row ${SEL === it.name ? "sel" : ""}" data-n="${esc(it.name)}"><div class="nm">${esc(short(it.name))}${who}</div>${flag}${ok}<span class="chip">${esc(it.doctype || "")}</span>${chip}</div>`;
+    return `<div class="row ${it.role === "back" || it.role === "blank-back" ? "back" : ""} ${SEL === it.name ? "sel" : ""}" data-n="${esc(it.name)}"><div class="nm"><span class="seq">${it.seq || ""}</span> ${esc(short(it.name))}${who}</div>${it.status === "done" && it.doctype_conf < CFG.review_conf && !it.edited ? `<span class="chip mid" title="the image type is a guess - please confirm">type?</span>` : ""}${lk}${flag}${ok}${bk}<span class="chip">${esc(it.doctype || "")}</span>${it.vision === "queued" || it.vision === "running" ? `<span class="chip p" title="a second reader is checking the handwriting">2nd read</span>` : ""}${chip}</div>`;
   }).join("");
   const scroll = $("rows").scrollTop;
   $("rows").innerHTML = html || `<div class="empty">Nothing here.</div>`;
@@ -315,35 +408,91 @@ async function select(name) {
 
 function drawDetail() {
   const r = REC, box = $("detail");
-  const imgUrl = `${API}/api/image/${encodeURIComponent(r.name)}?ws=${WS}`;
+  const imgUrl = `${API}/api/image/${encodeURIComponent(r.name)}?ws=${WS}${tokQ()}`;
   let form = "";
-  if (r.status === "done" || r.status === "error") {
-    form = GROUPS.map(([title, fields]) => `<h3>${title}</h3>` + fields.map((f) => {
-      const x = r.fields[f]; const v = x ? x.v : ""; const c = x ? x.c : null;
-      const cls = x && x.e ? "ed" : v ? tier(c) : "";
-      const alt = x && x.a ? `<div class="alt">OCR also read <b>${esc(x.a)}</b> &mdash; <a data-use="${esc(f)}">use this</a></div>` : "";
-      return `<div class="f"><label>${f}</label><input data-f="${esc(f)}" class="${cls}" value="${esc(v)}" title="${x ? esc(x.n) : ""}"><span class="pc">${x && !x.e && v ? pct(c) : ""}</span></div>${alt}`;
-    }).join("")).join("");
+  if ((r.status === "done" || r.status === "error") && r.doctype === "Capture") {
+    form = `<div class="blank"><b>Blank page &mdash; nothing to key.</b><br>It stays in the Excel as a Capture row at position #${r.seq}.<br><br>Not blank? Change the type above to <i>Card</i> and key it by hand.</div>`;
+  } else if (r.status === "done" || r.status === "error") {
+    const need = (f) => { const x = r.fields[f]; return !!(x && x.v) || CORE.has(f) || (x && x.a); };
+    let hidden = 0;
+    form = GROUPS.map(([title, fields]) => {
+      const rows = fields.map((f) => {
+        const x = r.fields[f]; const v = x ? x.v : ""; const c = x ? x.c : null;
+        const show = SHOWALL || need(f);
+        if (!show) { hidden++; return ""; }
+        const cls = x && x.e ? "ed" : v ? tier(c) : "";
+        const alt = x && x.a ? `<div class="alt">The other reader saw <b>${esc(x.a)}</b> &mdash; <a data-use="${esc(f)}">use this</a></div>` : "";
+        const n = x ? x.n || "" : "";
+        const tag = !x || x.e || !v ? "" : n.includes("agree") ? `<b title="two independent readers agree">&#10003;&#10003;</b>` : n.startsWith("vision only") ? `<i>2nd reader only</i>` : n.startsWith("vision (") ? `<i>readers differ</i>` : "";
+        return `<div class="f"><label>${f}</label><input data-f="${esc(f)}" class="${cls}" value="${esc(v)}" title="${esc(n)}"><span class="pc">${x && !x.e && v ? pct(c) : ""}${tag ? "<br>" + tag : ""}</span></div>${alt}`;
+      }).join("");
+      return rows ? `<h3>${title}</h3>` + rows : "";
+    }).join("");
+    form += `<div class="moreFields">${SHOWALL ? `<a id="lessF">Show only fields with a value</a>` : hidden ? `<a id="moreF">Show ${hidden} empty fields</a> (to type something the machine did not find)` : ""}</div>`;
   }
+  const L = r.link || {}; let rel = "", tabs = "";
+  const lab = (x) => `#${x.seq} ${esc(x.label || x.doctype)}`;
+  if (L.role === "back" && L.front) rel = `<div class="relbox">This is the <b>back page</b> of <a data-go="${esc(L.front.name)}">${lab(L.front)}</a>. In the Excel it is ${$("optP2").value === "merge" ? "merged into that card's row" : "its own row, right after that card"}. <span style="flex:1"></span><button data-go="${esc(L.front.name)}">Go to front</button></div>`;
+  else if (L.orphan || (L.role === "orphan")) rel = `<div class="relbox warn"><b>No card in front of this page.</b> It cannot be tied to a card. If it is really a card, change the type above to <i>Card</i>.</div>`;
+  else if (L.role === "blank-back" && L.front) rel = `<div class="relbox">Blank back of <a data-go="${esc(L.front.name)}">${lab(L.front)}</a> &mdash; nothing to key.</div>`;
+  else if (L.role === "front" && L.backs && L.backs.length) rel = `<div class="relbox">Back page: ${L.backs.map((b) => `<a data-go="${esc(b.name)}">#${b.seq}</a>`).join(", ")} <span class="vals" id="backVals">&hellip;</span></div>`;
+  else if (L.role === "front" && L.blank_back) rel = `<div class="relbox">Back page <a data-go="${esc(L.blank_back.name)}">#${L.blank_back.seq}</a> is blank.</div>`;
+  if (r.link_note) rel += `<div class="relbox warn">&#9873; ${esc(r.link_note)}</div>`;
+  const pages = [];
+  if (L.front) pages.push([L.front.name, `Front #${L.front.seq}`]);
+  pages.push([r.name, L.front ? `This page #${r.seq}` : `Front #${r.seq}`]);
+  (L.backs || []).filter((b) => b.name !== r.name).forEach((b) => pages.push([b.name, `Back #${b.seq}`]));
+  if (L.blank_back) pages.push([L.blank_back.name, `Back #${L.blank_back.seq} (blank)`]);
+  if (pages.length > 1) tabs = `<div class="tabs">${pages.map(([n, t]) => `<button data-img="${esc(n)}" class="${n === r.name ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
   const note = r.status === "error" ? `<div class="banner err">${esc(r.error)} <button id="bRe">Try again</button></div>` : r.status !== "done" ? `<div class="banner info">${r.status}&hellip;</div>` : "";
   box.innerHTML = `
     <div class="meta">
-      <b>${esc(r.name)}</b>
+      <b>${r.seq ? "#" + r.seq + " " : ""}${esc(r.name)}</b>
       <select id="dt">${CFG.doctypes.map((d) => `<option ${d === r.doctype ? "selected" : ""}>${d}</option>`).join("")}</select>
       <span class="chip ${r.reviewed ? "hi" : ""}">${r.reviewed ? "checked &#10003;" : "not checked"}</span>
       <span style="flex:1"></span>
       <button id="bRe2" title="Run the reading again">Re-read</button>
       <button class="primary" id="bOk">Checked &amp; next <kbd>Enter</kbd></button>
     </div>
-    ${note}
+    ${note}${rel}
     <div class="viewer" style="padding:10px">
       <div>
-        <div class="imgtools"><button id="bZ">Zoom</button><small style="color:var(--mut)">click the image to zoom</small></div>
+        ${tabs}
+        <div class="imgtools"><button id="bZm" title="smaller">&minus;</button><button id="bZ" title="fit the window width">Fit</button><button id="bZp" title="bigger">+</button><span class="help" id="zl"></span><span class="help">scroll or drag the image &middot; <kbd>+</kbd> <kbd>-</kbd> zoom</span></div>
         <div class="imgbox" id="ib"><img id="im" src="${imgUrl}" alt="card"></div>
       </div>
       <div class="panel form" id="frm">${form}</div>
     </div>`;
-  $("im").onclick = $("bZ").onclick = () => $("ib").classList.toggle("zoom");
+  setZoom(ZOOM);
+  $("bZ").onclick = () => setZoom(100); $("bZp").onclick = () => setZoom(ZOOM + 40); $("bZm").onclick = () => setZoom(ZOOM - 40);
+  const ib = $("ib"); let drag = null;
+  ib.addEventListener("mousedown", (e) => { drag = [e.clientX, e.clientY, ib.scrollLeft, ib.scrollTop]; e.preventDefault(); });
+  window.addEventListener("mouseup", () => { drag = null; });
+  window.addEventListener("mousemove", (e) => { if (drag) { ib.scrollLeft = drag[2] - (e.clientX - drag[0]); ib.scrollTop = drag[3] - (e.clientY - drag[1]); } });
+  ib.addEventListener("wheel", (e) => { if (e.ctrlKey) { e.preventDefault(); setZoom(ZOOM + (e.deltaY < 0 ? 30 : -30)); } }, { passive: false });
+  const mf = $("moreF"), lf = $("lessF");
+  if (mf) mf.onclick = () => { SHOWALL = true; localStorage.setItem("ww2.all", "1"); drawDetail(); };
+  if (lf) lf.onclick = () => { SHOWALL = false; localStorage.removeItem("ww2.all"); drawDetail(); };
+  const first = $("frm").querySelector("input.lo, input.mid"); if (first) first.scrollIntoView({ block: "center" });
+  box.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", () => select(a.dataset.go)));
+  box.querySelectorAll("[data-img]").forEach((b) => b.addEventListener("click", () => {
+    $("im").src = `${API}/api/image/${encodeURIComponent(b.dataset.img)}?ws=${WS}${tokQ()}`;
+    box.querySelectorAll("[data-img]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  const bv = $("backVals");
+  if (bv && L.backs) Promise.all(L.backs.map((b) => jget("/api/record/" + encodeURIComponent(b.name)).catch(() => null))).then((rs) => {
+    const parts = [];
+    rs.filter(Boolean).forEach((x) => {
+      const fl = x.fields || {}, val = (k) => (fl[k] && fl[k].v) || "";
+      const done = new Set(["Header Language"]);
+      for (const ev of ["Discharge", "Death", "Burial", "Birth", "Imprisonment", "Repatriation"]) {      // day + month + year -> one date
+        const d = [val(ev + " Day"), val(ev + " Month"), val(ev + " Year")]; ["Day", "Month", "Year"].forEach((k) => done.add(ev + " " + k));
+        if (d.some(Boolean)) parts.push(`<b>${ev}</b> ${esc(d.filter(Boolean).join("/"))}`);
+      }
+      for (const [f, v] of Object.entries(fl)) if (v.v && !done.has(f)) parts.push(`<b>${esc(f)}</b> ${esc(v.v)}`);
+    });
+    if ($("backVals")) $("backVals").innerHTML = parts.length ? "&mdash; " + parts.join(" &middot; ") : "&mdash; no values read yet";
+  });
   $("dt").onchange = async (e) => { await save({ doctype: e.target.value }); };
   $("bOk").onclick = () => markAndNext();
   const re = $("bRe2"); re.onclick = async () => { await api("/api/reprocess/" + encodeURIComponent(r.name), { method: "POST" }); startPoll(); setTimeout(() => select(r.name), 2500); };
@@ -378,6 +527,19 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); const n = list[Math.min(list.length - 1, i + 1)]; n && select(n.name); }
   if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); const n = list[Math.max(0, i - 1)]; n && select(n.name); }
   if (e.key === "Enter") { e.preventDefault(); markAndNext(); }
+  if (e.key === "+" || e.key === "=") setZoom(ZOOM + 40);
+  if (e.key === "-") setZoom(ZOOM - 40);
+  if (e.key === "0") setZoom(100);
+  if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+  if (e.key === "n") { const f = [...document.querySelectorAll("#frm input.lo, #frm input.mid")]; if (f.length) { f[0].focus(); f[0].select(); } }
+});
+// inside a field: Alt+N jumps to the next field that needs a look
+document.addEventListener("keydown", (e) => {
+  if (e.altKey && e.key.toLowerCase() === "n" && e.target.matches("#frm input")) {
+    e.preventDefault();
+    const all = [...document.querySelectorAll("#frm input.lo, #frm input.mid")]; const i = all.indexOf(e.target);
+    const nx = all[i + 1] || all[0]; if (nx) { nx.focus(); nx.select(); nx.scrollIntoView({ block: "center" }); }
+  }
 });
 
 // ---- upload (chunked, parallel, resumable: re-selecting the same folder skips what is already there)
@@ -404,11 +566,19 @@ async function collectDropped(dt) {
 }
 
 async function upload(files) {
-  files = files.filter((f) => /\.(jpe?g|png|tiff?)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const NAT = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });   // img2 < img10, like the file explorer
+  files = files.filter((f) => /\.(jpe?g|png|tiff?)$/i.test(f.name)).sort((a, b) => NAT.compare(a.name, b.name) || a.name.localeCompare(b.name));
   if (!files.length) { banner("warn", "No image files found in that selection."); return; }
   if (UPLOADING) return;
   if (!CFG) { banner("err", "Server not ready yet - try again in a moment."); return; }
   UPLOADING = true; $("upProg").style.display = "block";
+  // permanent sequence: every file carries its position in the sorted selection (after what the batch already holds),
+  // so the order survives chunks arriving out of order
+  let base = 1;
+  try { const st = await (await api("/api/status")).json(); base = st.next_seq || 1; } catch (e) { /* server numbers them itself */ }
+  const stem = (n) => n.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._ \-]/g, "_").trim();
+  const fresh = files.filter((f) => !BYNAME[stem(f.name)]);
+  const seqOf = new Map(fresh.map((f, i) => [f, base + i]));
   const per = Math.min(25, CFG.max_files_per_request), groups = [];
   for (let i = 0; i < files.length; i += per) groups.push(files.slice(i, i + per));
   let doneFiles = 0, dup = 0; const rej = [];
@@ -417,7 +587,7 @@ async function upload(files) {
   const worker = async () => {
     while (gi < groups.length) {
       const g = groups[gi++];
-      const fd = new FormData(); g.forEach((f) => fd.append("files", f, f.name));
+      const fd = new FormData(); g.forEach((f) => { fd.append("files", f, f.name); fd.append("order", seqOf.get(f) || 0); });
       try {
         const r = await api("/api/upload", { method: "POST", body: fd }, 8);
         if (r.ok) { const j = await r.json(); dup += j.duplicates.length; rej.push(...j.rejected); }
@@ -439,6 +609,7 @@ async function upload(files) {
 $("btnDl").onclick = async () => {
   const c = counts();
   if (c.pending && !confirm(`${c.pending} image(s) are still being read and will be empty in the file. Download anyway?`)) return;
+  if (c.verifying && !confirm(`${c.verifying} handwritten image(s) are still being double-checked; their values may improve in a minute. Download anyway?`)) return;
   if (c.flag && !confirm(`${c.flag} image(s) still have fields marked "need a look". Download anyway?`)) return;
   const q = `?page2=${$("optP2").value}&char_count=${$("optChar").checked}`;
   const r = await api("/api/download" + q);
@@ -446,13 +617,23 @@ $("btnDl").onclick = async () => {
   const blob = await r.blob(); const a = document.createElement("a");
   const cd = r.headers.get("Content-Disposition") || ""; const m = /filename="([^"]+)"/.exec(cd);
   a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "Indexing_Format.xlsx"; a.click(); URL.revokeObjectURL(a.href);
+  localStorage.setItem("ww2.dl", String(Date.now()));
   banner("info", "Excel downloaded. When you have saved it, click <b>Clear batch</b> to start the next 1,000 images.", "dl");
 };
 $("btnClear").onclick = async () => {
-  if (!confirm("Remove ALL images and results of this batch from the server?\nMake sure you have downloaded the Excel first.")) return;
+  const dl = localStorage.getItem("ww2.dl"); const c = counts();
+  if (!dl && !confirm("You have NOT downloaded the Excel for this batch yet. Clearing now loses all work. Continue?")) return;
+  if (dl && c.verifying && !confirm("Some handwritten cards were still being double-checked when you downloaded. Download again first? Press OK to clear anyway.")) return;
+  if (!confirm("Remove ALL images and results of this batch from the server?")) return;
+  localStorage.removeItem("ww2.dl");
   await api("/api/batch", { method: "DELETE" });
   ITEMS = []; BYNAME = {}; SEL = null; REC = null; VERSION = -1; $("detail").innerHTML = `<div class="empty">Select an image on the left.</div>`;
   $("banners").innerHTML = ""; $("upProg").style.display = "none"; render();
+};
+$("btnBulk").onclick = async () => {
+  const n = ITEMS.filter((it) => it.status === "done" && !it.reviewed && !it.flags && it.doctype !== "Capture").length;
+  if (!confirm(`Mark ${n} card(s) with nothing flagged as checked? You can still open and edit any of them.`)) return;
+  await api("/api/review-bulk", { method: "POST" }); await refresh(true);
 };
 $("btnRetry").onclick = async () => { await api("/api/retry-failed", { method: "POST" }); startPoll(); };
 window.addEventListener("beforeunload", (e) => { if (UPLOADING) { e.preventDefault(); e.returnValue = ""; } });
