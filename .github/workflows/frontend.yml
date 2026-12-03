@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production          # holds the variable API_BASE and the deployment token
     steps:
@@ -83,7 +83,7 @@ jobs:
 
   cleanup-preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: production
     steps:
       - name: Is Azure connected yet?
