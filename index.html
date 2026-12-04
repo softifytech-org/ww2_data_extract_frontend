@@ -108,7 +108,7 @@
   <div id="login"><form class="box" id="loginForm"><b style="font-size:16px">Sign in</b><div class="help" style="margin-top:4px">Enter the access code you were given.</div><input id="code" type="password" autocomplete="current-password" placeholder="Access code" autofocus><div class="err" id="loginErr"></div><button class="primary" style="width:100%">Open</button></form></div>
 
   <div id="drop">
-    <div class="big">Drop, paste (Ctrl+V) or choose card images or a whole folder</div>
+    <div class="big">Drop card images or a whole folder here</div>
     <div style="margin:8px 0">
       <button class="primary" id="pickFolder">Choose folder</button>
       <button id="pickFiles">Choose images</button>
@@ -550,21 +550,6 @@ const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", async (e) => upload(await collectDropped(e.dataTransfer)));
-
-// Ctrl+V: paste many images at once (files copied in Explorer/Finder, or screenshots). Ignored when the clipboard holds
-// no image (normal text paste into a field is untouched).
-document.addEventListener("paste", (e) => {
-  const cd = e.clipboardData; if (!cd) return;
-  let files = [...(cd.files || [])].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|tiff?)$/i.test(f.name));
-  if (!files.length) files = [...(cd.items || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
-  if (!files.length) return;
-  e.preventDefault();
-  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
-  // a pasted screenshot is always called "image.png": give each a unique name so none is dropped as a duplicate
-  files = files.map((f, i) => (/^image\.(png|jpe?g)$/i.test(f.name) || !f.name)
-    ? new File([f], `pasted_${stamp}_${String(i + 1).padStart(3, "0")}.${(f.type.split("/")[1] || "png").replace("jpeg", "jpg")}`, { type: f.type }) : f);
-  upload(files);
-});
 
 async function collectDropped(dt) {
   const out = [];
