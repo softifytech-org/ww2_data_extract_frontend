@@ -200,26 +200,34 @@ $("loginForm").addEventListener("submit", async (e) => {
     if (r.status === 429) { $("loginErr").textContent = "Too many tries - wait a minute."; return; }
     if (!r.ok) { $("loginErr").textContent = "That code is not right."; return; }
     const j = await r.json(); TOKEN = j.token; localStorage.setItem("ww2.tok", j.token); localStorage.setItem("ww2.tok.exp", String(j.expires));
-    $("code").value = ""; $("login").style.display = "none"; init();
+    $("code").value = ""; $("login").style.display = "none"; await init();
+    if (RESUME && CFG) { const w = RESUME; RESUME = null; upload(w.files, w.seqOf); }   // finish the upload that the sign-in interrupted
   } catch (err) { $("loginErr").textContent = "Cannot reach the server."; }
 });
 $("signout").onclick = () => { localStorage.removeItem("ww2.tok"); localStorage.removeItem("ww2.tok.exp"); location.reload(); };
 
 // ---- fetch with retry (429 / 5xx / network) so a slow or sleeping server never loses work
 async function api(path, opts = {}, tries = 6) {
-  let delay = 800;
+  let delay = 800, why = "server not reachable";
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(API + path, { ...opts, headers: { "X-Workspace": WS, ...(TOKEN ? { Authorization: "Bearer " + TOKEN } : {}), ...(opts.headers || {}) } });
       if (r.status === 401) { TOKEN = ""; localStorage.removeItem("ww2.tok"); showLogin("Please sign in again."); throw new Error("login required"); }
       if (r.status === 429 || r.status >= 500) {
+        why = "server answered " + r.status;
+        if (opts.onRetry) opts.onRetry(why);
         const ra = parseFloat(r.headers.get("Retry-After")) * 1000;
         await sleep(ra || delay); delay = Math.min(delay * 2, 15000); continue;
       }
       return r;
-    } catch (e) { if (e.message === "login required") throw e; await sleep(delay); delay = Math.min(delay * 2, 15000); }
+    } catch (e) {
+      if (e.message === "login required") throw e;
+      why = "server not reachable";
+      if (opts.onRetry) opts.onRetry(why);
+      await sleep(delay); delay = Math.min(delay * 2, 15000);
+    }
   }
-  throw new Error("server not reachable");
+  throw new Error(why);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jget = async (p) => { const r = await api(p); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
@@ -232,6 +240,7 @@ function setZoom(z) {
   const l = $("zl"); if (l) l.textContent = ZOOM + "%";
 }
 let CFG = null, ITEMS = [], BYNAME = {}, VERSION = -1, SEL = null, REC = null, POLL = null, UPLOADING = false;
+let RESUME = null;   // {files, seqOf}: an upload waiting for the user to sign in again
 
 const GROUPS = [
   ["Document", ["Header Language", "Rank", "Prefix", "Branch of Service", "Regiment"]],
@@ -267,12 +276,13 @@ async function init() {
     $("health").textContent = h.ocr_configured ? "server ready" + (h.vision && h.vision.enabled ? " - handwriting double-check on" : "") : "server: OCR key missing!";
     if (!h.ocr_configured) banner("err", "The server has no Azure OCR key configured - images cannot be read.");
   } catch (e) {
+    if (e.message === "login required") { $("health").textContent = "sign in"; return; }   // the sign-in box is showing: not a connection problem
     $("health").textContent = "server not reachable";
     banner("err", "Cannot reach the server (" + (API || "same origin") + "). If it was idle it may take up to a minute to wake up - this page keeps retrying.", "conn");
     setTimeout(init, 8000); return;
   }
   const old = $("conn"); if (old) old.remove();
-  await refresh(true);
+  try { await refresh(true); } catch (e) { if (e.message === "login required") { $("health").textContent = "sign in"; return; } throw e; }
   const n = ITEMS.length;
   if (n) {
     const c = counts();
@@ -308,7 +318,7 @@ function startPoll() {
     try {
       const st = await refresh(false);
       if (st.queued + st.processing + (st.verifying || 0) === 0 && !UPLOADING) { clearInterval(POLL); POLL = null; await refresh(true); }
-    } catch (e) { /* keep polling */ }
+    } catch (e) { if (e.message === "login required") { clearInterval(POLL); POLL = null; } /* else keep polling */ }
   }, 2500);
 }
 
@@ -565,7 +575,8 @@ async function collectDropped(dt) {
   return out;
 }
 
-async function upload(files) {
+// `kept` = the sequence numbers given on the first try, so files sent later still land in their original place
+async function upload(files, kept) {
   const NAT = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });   // img2 < img10, like the file explorer
   files = files.filter((f) => /\.(jpe?g|png|tiff?)$/i.test(f.name)).sort((a, b) => NAT.compare(a.name, b.name) || a.name.localeCompare(b.name));
   if (!files.length) { banner("warn", "No image files found in that selection."); return; }
@@ -574,35 +585,56 @@ async function upload(files) {
   UPLOADING = true; $("upProg").style.display = "block";
   // permanent sequence: every file carries its position in the sorted selection (after what the batch already holds),
   // so the order survives chunks arriving out of order
+  const waitForSignIn = (left, seqOf) => {
+    UPLOADING = false; RESUME = { files: left, seqOf };
+    $("upTxt").textContent = `${left.length} image(s) waiting - sign in again and they upload by themselves.`;
+    showLogin("Please sign in again - the upload continues right after.");
+  };
   let base = 1;
-  try { const st = await (await api("/api/status")).json(); base = st.next_seq || 1; } catch (e) { /* server numbers them itself */ }
+  try { const st = await (await api("/api/status")).json(); base = st.next_seq || 1; }
+  catch (e) { if (e.message === "login required") return waitForSignIn(files, kept); /* else the server numbers them itself */ }
   const stem = (n) => n.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._ \-]/g, "_").trim();
-  const fresh = files.filter((f) => !BYNAME[stem(f.name)]);
-  const seqOf = new Map(fresh.map((f, i) => [f, base + i]));
+  const seqOf = kept || new Map(files.filter((f) => !BYNAME[stem(f.name)]).map((f, i) => [f, base + i]));
   const per = Math.min(25, CFG.max_files_per_request), groups = [];
   for (let i = 0; i < files.length; i += per) groups.push(files.slice(i, i + per));
-  let doneFiles = 0, dup = 0; const rej = [];
+  let doneFiles = 0, dup = 0, why = "", signedOut = false; const rej = [], failed = [], sent = new Set();
   startPoll();
   let gi = 0;
+  const onRetry = (reason) => { $("upTxt").textContent = `Uploaded ${doneFiles} of ${files.length} - ${reason}, trying again...`; };
   const worker = async () => {
-    while (gi < groups.length) {
-      const g = groups[gi++];
+    while (gi < groups.length && !signedOut) {
+      const g = [];
+      for (const f of groups[gi++]) {      // one file the computer cannot open would otherwise sink its whole group
+        try { await f.slice(0, 16).arrayBuffer(); g.push(f); }
+        catch (e) { sent.add(f); doneFiles++; rej.push({ file: f.name, reason: "this computer could not open the file (moved, inside a zip, or online-only?)" }); }
+      }
+      if (!g.length) continue;
       const fd = new FormData(); g.forEach((f) => { fd.append("files", f, f.name); fd.append("order", seqOf.get(f) || 0); });
       try {
-        const r = await api("/api/upload", { method: "POST", body: fd }, 8);
+        const r = await api("/api/upload", { method: "POST", body: fd, onRetry }, 15);   // 15 tries = about 3 minutes
         if (r.ok) { const j = await r.json(); dup += j.duplicates.length; rej.push(...j.rejected); }
         else rej.push(...g.map((f) => ({ file: f.name, reason: "upload failed (" + r.status + ")" })));
-      } catch (e) { rej.push(...g.map((f) => ({ file: f.name, reason: "network error" }))); }
+        g.forEach((f) => sent.add(f));
+      } catch (e) {
+        if (e.message === "login required") { signedOut = true; return; }
+        why = e.message; failed.push(...g);
+      }
       doneFiles += g.length;
       $("upBar").style.width = (100 * doneFiles / files.length) + "%";
       $("upTxt").textContent = `Uploaded ${doneFiles} of ${files.length}`;
     }
   };
   await Promise.all([worker(), worker(), worker()]);
+  if (signedOut) return waitForSignIn(files.filter((f) => !sent.has(f)), seqOf);
   UPLOADING = false;
-  $("upTxt").textContent = `Uploaded ${files.length - rej.length - dup} new` + (dup ? `, ${dup} were already there` : "") + (rej.length ? `, ${rej.length} rejected` : "") + ". Reading in the background...";
+  $("upTxt").textContent = `Uploaded ${files.length - rej.length - dup - failed.length} new` + (dup ? `, ${dup} were already there` : "")
+    + (rej.length ? `, ${rej.length} rejected` : "") + (failed.length ? `, ${failed.length} NOT sent` : "") + ". Reading in the background...";
   if (rej.length) banner("warn", `<b>${rej.length} file(s) rejected:</b><br>` + rej.slice(0, 8).map((x) => `${esc(x.file)} - ${esc(x.reason)}`).join("<br>") + (rej.length > 8 ? "<br>..." : ""), "rej");
-  await refresh(true); startPoll();
+  if (failed.length) {
+    const el = banner("err", `<b>${failed.length} image(s) did not upload</b> - ${esc(why)}. Check the internet connection, then <button type="button">Try again</button>`, "failed");
+    el.querySelector("button").onclick = () => { if (!UPLOADING) { el.remove(); upload(failed, seqOf); } };
+  }
+  try { await refresh(true); startPoll(); } catch (e) { /* the next poll or sign-in shows the new images */ }
 }
 
 // ---- export / clear / retry
@@ -635,7 +667,7 @@ $("btnBulk").onclick = async () => {
   await api("/api/review-bulk", { method: "POST" }); await refresh(true);
 };
 $("btnRetry").onclick = async () => { await api("/api/retry-failed", { method: "POST" }); startPoll(); };
-window.addEventListener("beforeunload", (e) => { if (UPLOADING) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (UPLOADING || RESUME) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>
 </html>
