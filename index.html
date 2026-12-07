@@ -610,8 +610,7 @@ $("btnDl").onclick = async () => {
   const c = counts();
   if (c.pending && !confirm(`${c.pending} image(s) are still being read and will be empty in the file. Download anyway?`)) return;
   if (c.verifying && !confirm(`${c.verifying} handwritten image(s) are still being double-checked; their values may improve in a minute. Download anyway?`)) return;
-  if (c.flag && !confirm(`${c.flag} image(s) still have fields marked "need a look". Download anyway?`)) return;
-  const q = `?page2=${$("optP2").value}&char_count=${$("optChar").checked}`;
+  const q = `?page2=${$("optP2").value}&char_count=${$("optChar").checked}&mark=false`;     // plain client Excel: no yellow cells, no comments, no REVIEW sheet
   const r = await api("/api/download" + q);
   if (!r.ok) { banner("err", "Download failed: " + r.status); return; }
   const blob = await r.blob(); const a = document.createElement("a");
