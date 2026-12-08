@@ -293,9 +293,10 @@ async function init() {
 init();
 
 function counts() {
-  const c = { done: 0, pending: 0, err: 0, flag: 0, rev: 0, verifying: 0 };
+  const c = { done: 0, pending: 0, err: 0, flag: 0, rev: 0, verifying: 0, unread: 0 };
   for (const it of ITEMS) {
     if (it.vision === "queued" || it.vision === "running") c.verifying++;
+    if (it.vision === "error" || it.vision === "skipped") c.unread++;      // the handwriting reader never read this card
     if (it.status === "done") { c.done++; if (it.flags && !it.reviewed && it.doctype !== "Capture") c.flag++; if (it.reviewed) c.rev++; }
     else if (it.status === "error") c.err++;
     else c.pending++;
@@ -332,7 +333,9 @@ function render() {
   $("sProc").textContent = c.pending; $("sErr").textContent = c.err;
   $("sFlag").textContent = c.flag; $("sRev").textContent = c.rev;
   $("mainBar").style.width = (100 * c.done / ITEMS.length) + "%";
-  $("btnRetry").hidden = !c.err;
+  $("btnRetry").hidden = !(c.err || c.unread);
+  if (c.unread) banner("err", `<b>${c.unread} card(s) were NOT double-checked</b>, so they are less accurate. Press <b>Retry failed</b> and wait before downloading. If this stays, check the OpenAI credit.`, "unread");
+  else if ($("unread")) $("unread").remove();
   const sure = ITEMS.filter((it) => it.status === "done" && !it.reviewed && !it.flags && it.doctype !== "Capture").length;
   $("btnBulk").hidden = !sure; $("btnBulk").textContent = `Check all sure cards (${sure})`;
   $("drop").classList.add("compact"); $("statsBox").classList.add("compact");
@@ -642,6 +645,8 @@ $("btnDl").onclick = async () => {
   const c = counts();
   if (c.pending && !confirm(`${c.pending} image(s) are still being read and will be empty in the file. Download anyway?`)) return;
   if (c.verifying && !confirm(`${c.verifying} handwritten image(s) are still being double-checked; their values may improve in a minute. Download anyway?`)) return;
+  if (c.err && !confirm(`${c.err} image(s) could not be read and will be EMPTY in the file. Press Cancel, then 'Retry failed'. Download anyway?`)) return;
+  if (c.unread && !confirm(`${c.unread} card(s) were not double-checked and are less accurate. Press Cancel, then 'Retry failed'. Download anyway?`)) return;
   const q = `?page2=${$("optP2").value}&char_count=${$("optChar").checked}&mark=false`;     // plain client Excel: no yellow cells, no comments, no REVIEW sheet
   const r = await api("/api/download" + q);
   if (!r.ok) { banner("err", "Download failed: " + r.status); return; }
